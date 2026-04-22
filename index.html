@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factoreo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --dark: #2C3E50;
+            --light: #F7FFF7;
+            --advanced: #9B59B6;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Quicksand', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--dark);
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        #app {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 750px;
+            min-height: 500px;
+            padding: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        /* Scrollbar styling */
+        #app::-webkit-scrollbar { width: 8px; }
+        #app::-webkit-scrollbar-track { background: transparent; }
+        #app::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 4px; }
+
+        /* Utilidades */
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .mt-2 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .flex { display: flex; }
+        .gap-1 { gap: 10px; }
+
+        /* Tipografía */
+        h1 { font-size: 2.5rem; color: var(--primary); margin-bottom: 10px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        h2 { font-size: 1.8rem; color: var(--secondary); margin-bottom: 15px; }
+        h3 { font-size: 1.4rem; color: var(--dark); margin: 20px 0 10px; text-align: left; border-bottom: 2px dashed #ddd; padding-bottom: 5px;}
+        p { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+        .formula { font-size: 1.5rem; font-weight: bold; background: rgba(255,255,255,0.9); padding: 10px 20px; border-radius: 12px; display: inline-block; color: var(--dark); border: 2px dashed var(--secondary); margin: 10px 0; letter-spacing: 1px;}
+        .difficulty-badge { font-size: 0.9rem; padding: 3px 10px; border-radius: 12px; background: #eee; font-weight: bold; margin-bottom: 10px; display: inline-block;}
+
+        /* Botones */
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+
+        .btn-secondary { background-color: var(--secondary); box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4); text-transform: none; justify-content: flex-start; padding-left: 20px;}
+        .btn-secondary:hover { box-shadow: 0 6px 20px rgba(78, 205, 196, 0.6); }
+
+        .btn-advanced { background-color: var(--advanced); box-shadow: 0 4px 15px rgba(155, 89, 182, 0.4); text-transform: none; justify-content: flex-start; padding-left: 20px;}
+        .btn-advanced:hover { box-shadow: 0 6px 20px rgba(155, 89, 182, 0.6); }
+
+        .btn-outline { background-color: transparent; color: var(--dark); border: 2px solid var(--dark); box-shadow: none; text-transform: none;}
+        .btn-outline:hover { background-color: var(--dark); color: white; }
+
+        .btn-block { width: 100%; margin-bottom: 10px; }
+
+        /* Barra superior */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            background: var(--glass-bg);
+            z-index: 10;
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #f39c12;
+            background: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Opciones Múltiples */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        .option-btn:hover {
+            border-color: var(--secondary);
+            background: #f0fbfb;
+            transform: scale(1.01);
+        }
+
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; animation: pulseCorrect 0.5s; }
+        .option-btn.incorrect { background: #f8d7da; border-color: #dc3545; color: #721c24; animation: shake 0.5s; }
+
+        /* Feedback */
+        .feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .feedback.show { opacity: 1; }
+        .feedback.success { background: #d4edda; color: #155724; }
+        .feedback.error { background: #fff3cd; color: #856404; }
+
+        /* Animaciones */
+        @keyframes pulseCorrect { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Confeti */
+        .confetti { position: absolute; width: 10px; height: 10px; background-color: #f00; opacity: 0; }
+        .mascot { font-size: 3.5rem; margin-bottom: 5px; display: inline-block; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        
+        .lesson-step { background: rgba(255,255,255,0.6); padding: 15px; border-radius: 15px; margin-bottom: 10px; border-left: 5px solid var(--secondary); text-align: left; }
+        .step-badge { background: var(--secondary); color: white; padding: 3px 8px; border-radius: 8px; font-weight: bold; margin-right: 8px; font-size: 0.9rem;}
+        
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="confetti-container" style="position: absolute; top:0; left:0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 100;"></div>
+
+    <div id="app">
+        <!-- PANTALLA INICIO -->
+        <div id="screen-home" class="text-center fade-in">
+            <div class="mascot">🧩</div>
+            <h1>Factoreo</h1>
+            <p>¡Hola! Las matemáticas son solo un juego de rompecabezas. No hay presiones, solo vamos a descubrir patrones geniales.</p>
+            <p>Hemos preparado 10 misiones que van de lo más fácil a lo más avanzado con explicaciones paso a paso.</p>
+            <button class="btn mt-2" onclick="navigate('menu')">¡Iniciar Misión! 🚀</button>
+        </div>
+
+        <!-- MENÚ PRINCIPAL -->
+        <div id="screen-menu" class="hidden fade-in text-center">
+            <div class="top-bar">
+                <span style="font-weight: bold; color: var(--dark);">Elige tu Misión</span>
+                <div class="score-container">⭐ <span id="total-score">0</span></div>
+            </div>
+            
+            <p style="font-size: 0.9rem;">Los ejercicios de cada misión aumentarán de dificultad gradualmente.</p>
+            
+            <h3>🌱 Misiones Básicas</h3>
+            <div class="menu-grid">
+                <button class="btn btn-secondary btn-block" onclick="startLesson('c1')">1. El Amigo en Común (Factor Común)</button>
+                <button class="btn btn-secondary btn-block" onclick="startLesson('c2')">2. Grupos de Amigos (Factor por Agrupación)</button>
+                <button class="btn btn-secondary btn-block" onclick="startLesson('c3')">3. El Sándwich Perfecto (Trinomio Cuadrado Perfecto)</button>
+                <button class="btn btn-secondary btn-block" onclick="startLesson('c4')">4. El Espejo Mágico (Diferencia de Cuadrados)</button>
+                <button class="btn btn-secondary btn-block" onclick="startLesson('c5')">5. Sándwich con Truco (TCP Adición/Sustracción)</button>
+            </div>
+
+            <h3>🔥 Misiones Avanzadas</h3>
+            <div class="menu-grid">
+                <button class="btn btn-advanced btn-block" onclick="startLesson('c6')">6. Trío Misterioso Nvl 1 (x² + bx + c)</button>
+                <button class="btn btn-advanced btn-block" onclick="startLesson('c7')">7. Trío Misterioso Nvl 2 (ax² + bx + c)</button>
+                <button class="btn btn-advanced btn-block" onclick="startLesson('c8')">8. El Cubo Mágico (Cubo Perfecto de Binomios)</button>
+                <button class="btn btn-advanced btn-block" onclick="startLesson('c9')">9. Choque de Cubos (Suma/Diferencia de Cubos)</button>
+                <button class="btn btn-advanced btn-block" onclick="startLesson('c10')">10. Batalla de Potencias (Suma/Dif Potencias Iguales)</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA APRENDER -->
+        <div id="screen-learn" class="hidden fade-in">
+            <div class="top-bar">
+                <button class="btn btn-outline" style="padding: 5px 15px; font-size: 1rem;" onclick="navigate('menu')">⬅️ Volver al menú</button>
+                <div class="score-container">⭐ <span class="display-score">0</span></div>
+            </div>
+            
+            <h2 id="learn-title" class="text-center">Título</h2>
+            
+            <div style="background: rgba(255,255,255,0.8); border-radius: 15px; padding: 15px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                <h3 style="margin-top: 0; color: var(--primary); text-align: center; border-bottom: none;">Explicación Paso a Paso 📝</h3>
+                <div id="learn-content"></div>
+            </div>
+
+            <div class="text-center mt-2">
+                <button class="btn" onclick="startPractice()">¡Ya entendí! Vamos a jugar 🎮</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA PRACTICAR -->
+        <div id="screen-practice" class="hidden fade-in">
+            <div class="top-bar">
+                <button class="btn btn-outline" style="padding: 5px 15px; font-size: 1rem;" onclick="navigate('learn')">⬅️ Ver el Paso a Paso</button>
+                <div class="score-container">⭐ <span class="display-score">0</span></div>
+            </div>
+
+            <div class="text-center">
+                <h2 id="practice-title">¡A jugar!</h2>
+                <div id="difficulty-indicator" class="difficulty-badge">Nivel: Fácil</div>
+                
+                <div id="question-container">
+                    <div class="formula" id="question-text"></div>
+                </div>
+
+                <div class="options-grid" id="options-container"></div>
+                <div id="feedback-message" class="feedback"></div>
+
+                <button id="next-question-btn" class="btn hidden mt-2" onclick="nextQuestion()">Siguiente Ejercicio ➡️</button>
+                <button id="finish-practice-btn" class="btn hidden mt-2" onclick="navigate('menu')">¡Misión Cumplida! Volver al Menú 🏆</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = { score: 0, currentCase: null, currentQuestionIndex: 0, questions: [] };
+
+        // BASE DE DATOS DE LOS 10 CASOS CON EXPLICACIÓN PASO A PASO
+        const contentDB = {
+            'c1': { // 1. Factor Común
+                title: '1. El Amigo en Común',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Busca el número común:</strong> Identifica el número más grande que pueda dividir a todos los números de la expresión.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>Busca las letras comunes:</strong> Identifica las letras que se repiten en TODOS los términos y elige la que tenga el exponente más pequeño.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Escribe la respuesta:</strong> Pon el número y las letras que encontraste fuera de un paréntesis. Dentro del paréntesis, escribe lo que queda al dividir cada término original entre ese factor común.</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">2x + 4</span> ➡️ El 2 divide a ambos. Lo sacamos: <span style="color:var(--primary); font-weight:bold;">2(x + 2)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "3x + 6", options: ["3(x + 2)", "3(x + 6)", "2(x + 3)"], answer: 0, hint: "Paso 1: ¿Qué número divide al 3 y al 6? Es el 3." },
+                    { diff: "Medio", q: "x² + x", options: ["x(x + 1)", "x(x + x)", "2x"], answer: 0, hint: "Paso 2: Ambos tienen 'x'. Saca la 'x' de menor exponente." },
+                    { diff: "Medio", q: "4a²b - 8ab", options: ["4ab(a - 2)", "4a(b - 2)", "4ab(a - 8)"], answer: 0, hint: "Paso 1 y 2: El 4 divide a ambos, y las letras 'ab' están en los dos." },
+                    { diff: "Difícil", q: "x(a + 1) - y(a + 1)", options: ["(a + 1)(x - y)", "(x - y)(a - 1)", "xy(a + 1)"], answer: 0, hint: "Paso 3: El 'amigo en común' puede ser un paréntesis entero. En este caso es (a+1)." }
+                ]
+            },
+            'c2': { // 2. Agrupación de Términos
+                title: '2. Grupos de Amigos',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Arma grupos:</strong> Como son 4 o más términos y no todos comparten algo, agrúpalos de dos en dos usando paréntesis.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>Factor Común individual:</strong> Saca el factor común de cada grupo por separado (igual que en el Caso 1).</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>El factor sorpresa:</strong> Te darás cuenta que los paréntesis que quedaron son exactamente iguales. Escribe ese paréntesis una vez, y en otro paréntesis pon lo que quedó afuera.</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">ax + bx + ay + by</span> ➡️ Grupo 1: x(a+b). Grupo 2: y(a+b). Resultado: <span style="color:var(--primary); font-weight:bold;">(a+b)(x+y)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "am + bm + an + bn", options: ["(a+b)(m+n)", "(a+m)(b+n)", "ab(m+n)"], answer: 0, hint: "Paso 1: Agrupa los que tienen 'm' y los que tienen 'n'." },
+                    { diff: "Medio", q: "ax - 2bx - 2ay + 4by", options: ["(a-2b)(x-2y)", "(a+2b)(x-2y)", "x(a-2b) - y(a+2b)"], answer: 0, hint: "Paso 2: Al sacar el factor común del segundo grupo, ten cuidado con los signos." },
+                    { diff: "Difícil", q: "3m² - 6mn + 4m - 8n", options: ["(m-2n)(3m+4)", "(m+2n)(3m-4)", "(3m-2n)(m+4)"], answer: 0, hint: "Paso 2: Saca '3m' del primer grupo y '4' del segundo grupo." }
+                ]
+            },
+            'c3': { // 3. Trinomio Cuadrado Perfecto
+                title: '3. El Sándwich Perfecto',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Revisa las tapas:</strong> Asegúrate de que el primer y último término sean positivos y tengan una raíz cuadrada exacta. Saca esas dos raíces.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>Verifica el relleno:</strong> Multiplica esas dos raíces que encontraste por 2. El resultado debe ser igual al término del medio del trinomio.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Arma el sándwich:</strong> Abre un paréntesis, pon la primera raíz, luego el SIGNO del término del medio, luego la segunda raíz. Cierra el paréntesis y elévalo al cuadrado ².</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">x² + 6x + 9</span> ➡️ Raíces: x y 3. Doble: 2*x*3=6x (¡Coincide!). Resultado: <span style="color:var(--primary); font-weight:bold;">(x + 3)²</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "x² + 4x + 4", options: ["(x + 2)²", "(x + 4)²", "(x + 2)(x - 2)"], answer: 0, hint: "Paso 1: La raíz de x² es 'x', y la raíz de 4 es '2'." },
+                    { diff: "Medio", q: "y² - 10y + 25", options: ["(y - 5)²", "(y + 5)²", "(y - 25)²"], answer: 0, hint: "Paso 3: Si el término del medio (-10y) es negativo, el paréntesis lleva un menos." },
+                    { diff: "Difícil", q: "9x² - 30x + 25", options: ["(3x - 5)²", "(9x - 5)²", "(3x + 5)²"], answer: 0, hint: "Paso 1: Raíz de 9x² es 3x. Raíz de 25 es 5." }
+                ]
+            },
+            'c4': { // 4. Diferencia de Cuadrados
+                title: '4. El Espejo Mágico',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Requisitos mágicos:</strong> Asegúrate de que solo hay dos cosas, que se están RESTANDO, y que ambas tienen raíz cuadrada exacta.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>Saca las raíces:</strong> Calcula la raíz cuadrada del primer elemento y del segundo.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Los espejos gemelos:</strong> Escribe las dos raíces sumándose en un paréntesis, y restándose en otro paréntesis igualito.</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">A² - B²</span> ➡️ Raíces A y B. Resultado: <span style="color:var(--primary); font-weight:bold;">(A + B)(A - B)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "x² - 9", options: ["(x + 3)(x - 3)", "(x - 9)(x + 1)", "(x - 3)(x - 3)"], answer: 0, hint: "Paso 2: La raíz de 9 es 3." },
+                    { diff: "Medio", q: "16x² - 25y²", options: ["(4x + 5y)(4x - 5y)", "(16x - 25y)(16x + 25y)", "(4x - 5y)²"], answer: 0, hint: "Paso 2: La raíz de 16x² es 4x y la de 25y² es 5y." },
+                    { diff: "Difícil", q: "x⁴ - 1", options: ["(x²+1)(x+1)(x-1)", "(x²+1)(x²-1)", "(x-1)⁴"], answer: 0, hint: "Paso 3 doble: Al aplicar la regla te queda (x²+1)(x²-1), ¡pero el segundo paréntesis es otra diferencia de cuadrados!" }
+                ]
+            },
+            'c5': { // 5. TCP Adición y Sustracción
+                title: '5. Sándwich con Truco',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Descubre el error:</strong> Saca las raíces de los extremos. Multiplícalas por 2 para ver cuál debería ser el término del medio "ideal". Verás que el que tienes no coincide.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>El truco mágico:</strong> Súmale lo que le falta al término del medio para ser perfecto. ¡Pero ojo! Para no hacer trampa matemática, tienes que restar esa misma cantidad al final de toda la ecuación.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Doble factor:</strong> Los 3 primeros términos ahora son un Trinomio Cuadrado Perfecto (Caso 3). Factorízalo. Lo que queda se convierte en una Diferencia de Cuadrados (Caso 4). ¡Y terminas!</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">a⁴ + a²b² + b⁴</span> ➡️ El medio ideal es 2a²b². Sumamos 1a²b² en medio y restamos 1a²b² al final.</div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "a⁴ + a² + 1", options: ["(a² - a + 1)(a² + a + 1)", "(a² + 1)² - a²", "No se puede"], answer: 0, hint: "Paso 2: El centro debe ser 2a². Te falta a². Súmalo y réstalo al final." },
+                    { diff: "Medio", q: "x⁴ + x²y² + y⁴", options: ["(x²+xy+y²)(x²-xy+y²)", "(x²+y²)²", "(x+y)⁴"], answer: 0, hint: "Paso 3: Es exactamente como el ejemplo, terminas haciendo una diferencia de cuadrados al final." },
+                    { diff: "Difícil", q: "4x⁴ + 3x²y² + y⁴", options: ["(2x²+xy+y²)(2x²-xy+y²)", "(2x²+y²)(2x²-y²)", "(4x²+y²)²"], answer: 0, hint: "Paso 1: El centro ideal es 2*(2x²)*(y²) = 4x²y². Al 3 le falta 1." }
+                ]
+            },
+            'c6': { // 6. Trinomio x2+bx+c
+                title: '6. Trío Misterioso Nvl 1 (x²+bx+c)',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Abre las puertas:</strong> Abre dos paréntesis. Pon la letra del primer término (casi siempre 'x') al inicio de cada uno.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>El juego de signos:</strong> En el primer paréntesis, copia el signo del segundo término. En el segundo paréntesis, multiplica el segundo signo por el tercero de la ecuación (ej. + por - es -).</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Adivina los números:</strong> Busca dos números que MULTIPLICADOS den el último número de la ecuación, y SUMADOS o RESTADOS (dependiendo de tus signos del paso 2) den el número del medio.</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">x² + 5x + 6</span> ➡️ Dos números que multiplicados den 6 y sumados 5: ¡3 y 2! Resultado: <span style="color:var(--primary); font-weight:bold;">(x + 3)(x + 2)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "x² + 7x + 10", options: ["(x + 5)(x + 2)", "(x + 10)(x + 1)", "(x + 7)(x + 3)"], answer: 0, hint: "Paso 3: Piensa, ¿qué números multiplicados dan 10 y sumados dan 7?" },
+                    { diff: "Medio", q: "y² - 5y + 6", options: ["(y - 3)(y - 2)", "(y - 6)(y + 1)", "(y + 3)(y + 2)"], answer: 0, hint: "Paso 2: El primer signo es (-) y el segundo es (-) por (+) = (-). Ambos son negativos." },
+                    { diff: "Difícil", q: "m² + m - 12", options: ["(m + 4)(m - 3)", "(m - 4)(m + 3)", "(m - 6)(m + 2)"], answer: 0, hint: "Paso 3: Multiplicados dan -12 y restados dan +1. El más grande es positivo." }
+                ]
+            },
+            'c7': { // 7. Trinomio ax2+bx+c
+                title: '7. Trío Misterioso Nvl 2 (ax²+bx+c)',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>El número estorboso:</strong> Identifica el número que acompaña a la x² (la 'a'). Multiplica y divide TODA la ecuación por ese número.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>El truco mental:</strong> Al multiplicar el término del medio, no lo resuelvas, solo déjalo indicado en un paréntesis. Ahora te quedará un trinomio igualito al del Caso 6. ¡Aplica los mismos pasos!</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Limpia el desorden:</strong> Como dividiste todo entre 'a' en el paso 1, ahora debes sacar factor común en los paréntesis resultantes para eliminar el número de abajo (el divisor).</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">2x² + 5x + 2</span> ➡️ Tras los pasos: <span style="color:var(--primary); font-weight:bold;">(2x + 1)(x + 2)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "2x² + 3x + 1", options: ["(2x + 1)(x + 1)", "(x + 1)(x + 2)", "(2x - 1)(x - 1)"], answer: 0, hint: "Puedes multiplicar opciones. 2x por x da 2x², y 1 por 1 da 1. ¡Verifica el medio!" },
+                    { diff: "Medio", q: "3x² - 5x - 2", options: ["(3x + 1)(x - 2)", "(3x - 1)(x + 2)", "(x - 2)(x - 1)"], answer: 0, hint: "Paso 3: Recuerda que los signos multiplicados deben dar el -2 final." },
+                    { diff: "Difícil", q: "6x² + 7x + 2", options: ["(3x + 2)(2x + 1)", "(6x + 1)(x + 2)", "(3x + 1)(2x + 2)"], answer: 0, hint: "Paso 1: El número 'a' es 6. Es laborioso, pero si revisas las opciones: 3x * 2x = 6x²." }
+                ]
+            },
+            'c8': { // 8. Cubo Perfecto
+                title: '8. El Cubo Mágico',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Revisa las condiciones:</strong> Deben ser 4 términos exactos. Además, el primero y el último deben tener raíz CÚBICA exacta. Saca esas dos raíces.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>Prueba de fuego:</strong> Verifica que el segundo término sea "3 x (primera raíz)² x (segunda raíz)" y que el tercero sea "3 x (primera raíz) x (segunda raíz)²". Si no coinciden, ¡no es un cubo mágico!</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>Construye el cubo:</strong> Si todo coincide, escribe las dos raíces que sacaste en un paréntesis, ponle el signo correspondiente (si todos son positivos usa '+', si alternan usa '-'), y elévalo al cubo ³.</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">x³ + 3x²y + 3xy² + y³</span> ➡️ <span style="color:var(--primary); font-weight:bold;">(x + y)³</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "m³ + 3m²n + 3mn² + n³", options: ["(m + n)³", "(m - n)³", "(m + n)²"], answer: 0, hint: "Paso 3: Todos son positivos y hay 4 términos." },
+                    { diff: "Medio", q: "a³ - 3a² + 3a - 1", options: ["(a - 1)³", "(a + 1)³", "(a - 3)³"], answer: 0, hint: "Paso 3: Los signos se alternan (+ - + -), entonces es una resta." },
+                    { diff: "Difícil", q: "8x³ + 12x²y + 6xy² + y³", options: ["(2x + y)³", "(8x + y)³", "(4x + y)³"], answer: 0, hint: "Paso 1: La raíz cúbica de 8x³ es 2x." }
+                ]
+            },
+            'c9': { // 9. Suma/Dif Cubos
+                title: '9. Choque de Cubos',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Saca las raíces:</strong> Solo son dos términos y deben tener raíz cúbica exacta. ¡Sácalas!</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>El paréntesis pequeño:</strong> Escribe ambas raíces en un paréntesis y ponles el MISMO signo que tenían en la ecuación original.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>El paréntesis grande:</strong> Abre otro paréntesis y pon: (primera raíz al cuadrado) [SIGNO CONTRARIO AL ORIGINAL] (multiplicación de las dos raíces) + (segunda raíz al cuadrado). ¡Listo!</div>
+                    <div class="lesson-step"><span class="step-badge">Regla de oro</span><span class="formula">a³ + b³</span> ➡️ <span style="color:var(--primary); font-weight:bold;">(a + b)(a² - ab + b²)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "x³ + 8", options: ["(x + 2)(x² - 2x + 4)", "(x + 2)(x² + 2x + 4)", "(x - 2)(x² + 4)"], answer: 0, hint: "Paso 1: Raíz cúbica de 8 es 2. Paso 3: El signo del medio debe ser contrario (menos)." },
+                    { diff: "Medio", q: "y³ - 27", options: ["(y - 3)(y² + 3y + 9)", "(y - 3)(y² - 3y + 9)", "(y + 3)(y² - 9)"], answer: 0, hint: "Paso 2: Como es resta, el pequeño lleva menos. El grande lleva suma en el centro." },
+                    { diff: "Difícil", q: "8a³ - 125b³", options: ["(2a - 5b)(4a² + 10ab + 25b²)", "(2a - 5b)(4a² - 10ab + 25b²)", "(2a + 5b)(...)"], answer: 0, hint: "Paso 1: Raíces cúbicas son 2a y 5b." }
+                ]
+            },
+            'c10': { // 10. Potencias Iguales
+                title: '10. Batalla de Potencias',
+                learnHTML: `
+                    <div class="lesson-step"><span class="step-badge">Paso 1</span><strong>Identifica la raíz base:</strong> Encuentra qué base tienen en común (por ejemplo, si ambos están a la 5ta potencia, saca la raíz quinta).</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 2</span><strong>El paréntesis pequeño:</strong> Igual que en los cubos, pon las bases separadas por el mismo signo original.</div>
+                    <div class="lesson-step"><span class="step-badge">Paso 3</span><strong>El paréntesis súper grande:</strong> El primer término empieza con la potencia un número más abajo de la original y va bajando (4, 3, 2, 1, 0). El segundo término hace lo contrario, empieza en 0 y va subiendo (0, 1, 2, 3, 4). ¡Es una escalera matemática!</div>
+                    <div class="lesson-step"><span class="step-badge">Ejemplo</span><span class="formula">x⁵ - y⁵</span> ➡️ <span style="color:var(--primary); font-weight:bold;">(x - y)(x⁴ + x³y + x²y² + xy³ + y⁴)</span></div>
+                `,
+                questions: [
+                    { diff: "Fácil", q: "m⁵ + n⁵", options: ["(m + n)(m⁴ - m³n + m²n² - mn³ + n⁴)", "(m - n)(m⁴ + ...)", "(m + n)⁵"], answer: 0, hint: "Paso 3: Si la ecuación es suma, el paréntesis grande debe alternar signos (+ - + -)." },
+                    { diff: "Medio", q: "x⁵ - 32", options: ["(x - 2)(x⁴ + 2x³ + 4x² + 8x + 16)", "(x + 2)(...)", "(x - 32)(...)"], answer: 0, hint: "Paso 1: 32 es 2 elevado a la 5." },
+                    { diff: "Difícil", q: "a⁷ + b⁷", options: ["(a + b)(a⁶ - a⁵b + a⁴b² - a³b³ + a²b⁴ - ab⁵ + b⁶)", "(a - b)(...)", "No se factoriza"], answer: 0, hint: "Paso 3: Empieza desde potencia 6 y ve bajando, alternando los signos." }
+                ]
+            }
+        };
+
+        function hideAllScreens() {
+            document.querySelectorAll('div[id^="screen-"]').forEach(el => el.classList.add('hidden', 'fade-in'));
+            document.querySelectorAll('div[id^="screen-"]').forEach(el => void el.offsetWidth); // Force reflow
+        }
+
+        function navigate(screenId) {
+            hideAllScreens();
+            const screen = document.getElementById('screen-' + screenId);
+            screen.classList.remove('hidden');
+            document.getElementById('total-score').innerText = state.score;
+            document.querySelectorAll('.display-score').forEach(el => el.innerText = state.score);
+            window.scrollTo(0,0);
+        }
+
+        function startLesson(caseId) {
+            state.currentCase = caseId;
+            const data = contentDB[caseId];
+            document.getElementById('learn-title').innerText = data.title;
+            document.getElementById('learn-content').innerHTML = data.learnHTML;
+            navigate('learn');
+        }
+
+        function startPractice() {
+            state.currentQuestionIndex = 0;
+            state.questions = [...contentDB[state.currentCase].questions];
+            loadQuestion();
+            navigate('practice');
+        }
+
+        function loadQuestion() {
+            const qData = state.questions[state.currentQuestionIndex];
+            document.getElementById('question-text').innerText = qData.q;
+            document.getElementById('difficulty-indicator').innerText = "Nivel: " + qData.diff;
+            
+            // Color por dificultad
+            const diffEl = document.getElementById('difficulty-indicator');
+            if(qData.diff === "Fácil") diffEl.style.background = "#d4edda";
+            else if(qData.diff === "Medio") diffEl.style.background = "#fff3cd";
+            else diffEl.style.background = "#f8d7da";
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            document.getElementById('next-question-btn').classList.add('hidden');
+            document.getElementById('finish-practice-btn').classList.add('hidden');
+            const feedbackEl = document.getElementById('feedback-message');
+            feedbackEl.className = 'feedback';
+            feedbackEl.innerText = '';
+
+            let optionsWithIndex = qData.options.map((opt, index) => ({ text: opt, originalIndex: index }));
+            optionsWithIndex.sort(() => Math.random() - 0.5); // Barajar
+
+            optionsWithIndex.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt.text;
+                btn.onclick = () => checkAnswer(opt.originalIndex, qData.answer, btn, qData.hint);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, correctIndex, buttonEl, hint) {
+            const feedbackEl = document.getElementById('feedback-message');
+            document.querySelectorAll('.option-btn').forEach(btn => btn.style.pointerEvents = 'none');
+
+            if (selectedIndex === correctIndex) {
+                buttonEl.classList.add('correct');
+                feedbackEl.innerText = "¡Excelente! 🎉";
+                feedbackEl.className = 'feedback show success';
+                
+                state.score += 20;
+                document.getElementById('total-score').innerText = state.score;
+                document.querySelectorAll('.display-score').forEach(el => el.innerText = state.score);
+                fireConfetti();
+
+                if (state.currentQuestionIndex < state.questions.length - 1) {
+                    document.getElementById('next-question-btn').classList.remove('hidden');
+                } else {
+                    document.getElementById('finish-practice-btn').classList.remove('hidden');
+                }
+            } else {
+                buttonEl.classList.add('incorrect');
+                feedbackEl.innerText = "¡Casi! Pista: " + hint;
+                feedbackEl.className = 'feedback show error';
+                
+                setTimeout(() => {
+                    buttonEl.classList.remove('incorrect');
+                    document.querySelectorAll('.option-btn').forEach(btn => btn.style.pointerEvents = 'auto');
+                    feedbackEl.className = 'feedback';
+                }, 4000); // 4 segundos para que puedan leer bien la pista que incluye el paso
+            }
+        }
+
+        function nextQuestion() {
+            state.currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function fireConfetti() {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#FFD166', '#06D6A0', '#9B59B6'];
+            
+            for (let i = 0; i < 60; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                const duration = Math.random() * 2 + 1;
+                confetti.style.transition = `transform ${duration}s ease-in, opacity ${duration}s ease-in`;
+                container.appendChild(confetti);
+                void confetti.offsetWidth;
+                confetti.style.transform = `translateY(100vh) rotate(${Math.random() * 360}deg)`;
+                confetti.style.opacity = 1;
+                setTimeout(() => {
+                    confetti.style.opacity = 0;
+                    setTimeout(() => confetti.remove(), 500);
+                }, duration * 1000 - 500);
+            }
+        }
+    </script>
+</body>
+</html>
